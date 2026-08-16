@@ -66,7 +66,9 @@ func _on_zerg_died() -> void:
 func _refresh_alive() -> void:
 	_alive = 0
 	for child in _enemies.get_children():
-		if is_instance_valid(child) and not child.is_queued_for_deletion():
+		if not is_instance_valid(child) or child.is_queued_for_deletion():
+			continue
+		if child.is_in_group("enemies"):
 			_alive += 1
 	_hud.set_remaining(_alive)
 	if _alive == 0 and not _game_over and not _wave_pending:

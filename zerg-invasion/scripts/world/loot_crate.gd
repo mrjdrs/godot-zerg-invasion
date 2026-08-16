@@ -2,6 +2,8 @@ extends Area2D
 
 signal collected
 
+const CRATE_TEX := preload("res://assets/generated/loot_crate.png")
+
 @export var loot_value: int = 12
 @export var label_text: String = "物资箱"
 
@@ -13,10 +15,10 @@ func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 1
 	_ensure_shape(22.0)
-	var poly := Polygon2D.new()
-	poly.polygon = PackedVector2Array([Vector2(-12, -10), Vector2(12, -10), Vector2(12, 10), Vector2(-12, 10)])
-	poly.color = Color(0.62, 0.48, 0.22)
-	add_child(poly)
+	var sprite := Sprite2D.new()
+	sprite.texture = CRATE_TEX
+	sprite.scale = Vector2(0.04, 0.04)
+	add_child(sprite)
 	body_entered.connect(_on_body_entered)
 	var label := Label.new()
 	label.text = label_text

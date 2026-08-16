@@ -9,9 +9,16 @@ var _enemies: Node2D
 
 func _ready() -> void:
 	var half := Vector2(900, 800)
-	setup_world(half, Color(0.13, 0.13, 0.17))
-	for pos in [Vector2(-280, -180), Vector2(320, 140), Vector2(-80, 360), Vector2(420, -340), Vector2(-450, 220)]:
-		MapKitLib.add_ruin(self, pos)
+	setup_world(half, Color(0.13, 0.13, 0.17), MapKitLib.GROUND_TEX)
+	MapKitLib.add_room(self, Vector2(0, 0), Vector2(220, 180), ["n", "s", "e", "w"], MapKitLib.WALL_TEX)
+	MapKitLib.add_room(self, Vector2(-360, -220), Vector2(150, 120), ["e", "s"], MapKitLib.WALL_TEX)
+	MapKitLib.add_room(self, Vector2(360, 180), Vector2(150, 120), ["w", "n"], MapKitLib.WALL_TEX)
+	MapKitLib.add_wall_run(self, Vector2(-120, 360), Vector2(120, 360), [Vector2(0, 360)], 130.0)
+	MapKitLib.add_blocker(self, Vector2(-200, 80), MapKitLib.WALL_TEX, 0.18, Vector2(120, 48))
+	MapKitLib.add_blocker(self, Vector2(220, -60), MapKitLib.WALL_TEX, 0.18, Vector2(120, 48))
+	MapKitLib.add_ruin(self, Vector2(-280, -180))
+	MapKitLib.add_ruin(self, Vector2(320, 140))
+	MapKitLib.add_ruin(self, Vector2(420, -340))
 	MapKitLib.add_lamp(self, Vector2(-200, -80), 0.7, 3.0)
 	MapKitLib.add_lamp(self, Vector2(260, 80), 0.6, 2.8)
 
@@ -28,7 +35,7 @@ func _ready() -> void:
 	_enemies = Node2D.new()
 	_enemies.name = "Enemies"
 	add_child(_enemies)
-	add_crate(Vector2(120, -80), 20, str(brief.get("crate", "最后一箱")))
+	add_crate(Vector2(-360, -220), 20, str(brief.get("crate", "最后一箱")))
 	add_extract(Vector2(0, 560))
 
 	play_lines(brief.get("field_lines", [

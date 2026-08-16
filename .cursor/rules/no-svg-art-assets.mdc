@@ -1,0 +1,40 @@
+---
+description: 美术/音效/战斗动作须 AI 生成后导入，禁止 SVG 与运行时合成占位
+alwaysApply: true
+---
+
+# 美术 · 音效 · 战斗反馈素材规范
+
+## 禁止
+
+- Godot MCP `generate_2d_asset`、手写 SVG→PNG，或任何 SVG 流程生成游戏贴图
+- **游戏运行时**程序合成音效占位（如 `CombatSfx` 内填 PCM、`AudioStreamGenerator` 硬编码波形）
+- 用色块、`Polygon2D`、纯代码 Tween 冒充最终攻击/受击/死亡美术
+- 对角色/NPC **抠黑影做透明**（会把描边阴影抠成空洞）；角色贴图须整图不透明
+
+## 必须：先 AI 生成，再导入
+
+| 类型 | 目录 | 说明 |
+|------|------|------|
+| 角色/敌人/道具/地面 | `zerg-invasion/assets/generated/` | AI 出图后替换同名资源 |
+| 战斗动作与特效帧 | `zerg-invasion/assets/generated/fx/` | 枪口焰、挥砍、受击火花、死亡消散等 |
+| 音效 | `zerg-invasion/assets/sfx/` | AI 音效工具（文本描述→WAV）离线生成后导入 |
+
+出图/出声后让 Godot 重新导入；运行时代码只 `preload`/播放已有资源。
+
+## 风格（全项目统一）
+
+- 粗描边 + 高对比赛璐璐明暗，军队/营地手绘插画（与营帐、木门、床铺同一套）
+- 角色/NPC：全身不透明；可用深橄榄绿底版铺满画布，阴影用深绿褐画实，禁止镂空
+- 俯视操作：身体正立，左右翻转或四向帧，禁止整身 360° 旋转贴图
+- 角色场景缩放约 `0.08～0.12`（千像素级贴图）；**物资箱**约角色 1/3（`≈0.04`）
+- **废墟/营地道具**保持环境尺度（约 `0.12～0.14`，告示板可更大），勿与物资箱一并缩小
+
+## 音效清单（文件名须与 `CombatSfx` 一致）
+
+- `gunshot.wav` / `rifle.wav` / `melee_swing.wav` / `hit.wav`
+- `zerg_death.wav` / `zerg_attack.wav` / `player_hurt.wav`
+
+## 战斗特效帧
+
+- `fx/*.png` — 可透明底；枪口焰须真正透明，禁止白底大方块

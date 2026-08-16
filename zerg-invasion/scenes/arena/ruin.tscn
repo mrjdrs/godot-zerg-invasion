@@ -3,8 +3,8 @@
 [ext_resource type="Script" uid="uid://cqwlp4yhy4wds" path="res://scripts/arena/ruin.gd" id="1_fu0nv"]
 [ext_resource type="Texture2D" uid="uid://bog6xfyhvwwn0" path="res://assets/generated/ruin.png" id="2_m7siw"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_fu0nv"]
-size = Vector2(96, 96)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7siw"]
+size = Vector2(56, 56)
 
 [node name="Ruin" type="StaticBody2D" unique_id=1807441210 groups=["world"]]
 collision_layer = 8
@@ -15,6 +15,6 @@ script = ExtResource("1_fu0nv")
 texture = ExtResource("2_m7siw")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=309389327]
-shape = SubResource("RectangleShape2D_fu0nv")
+shape = SubResource("RectangleShape2D_m7siw")
 
 [node name="LightOccluder2D" type="LightOccluder2D" parent="." unique_id=1213755319]

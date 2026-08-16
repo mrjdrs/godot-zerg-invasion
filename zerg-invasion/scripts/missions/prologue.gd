@@ -12,10 +12,13 @@ var _fight_started := false
 
 func _ready() -> void:
 	var half := Vector2(720, 720)
-	setup_world(half, Color(0.16, 0.16, 0.2))
+	setup_world(half, Color(0.16, 0.16, 0.2), MapKitLib.GROUND_RUINS)
+	MapKitLib.add_room(self, Vector2(0, 80), Vector2(200, 160), ["n", "s"], MapKitLib.WALL_TEX)
+	MapKitLib.add_room(self, Vector2(-220, -80), Vector2(130, 110), ["e"], MapKitLib.WALL_TEX)
+	MapKitLib.add_room(self, Vector2(220, -120), Vector2(130, 110), ["w"], MapKitLib.WALL_TEX)
+	MapKitLib.add_blocker(self, Vector2(-40, -200), MapKitLib.WALL_TEX, 0.18, Vector2(120, 48))
 	MapKitLib.add_ruin(self, Vector2(-220, 220))
 	MapKitLib.add_ruin(self, Vector2(240, 40))
-	MapKitLib.add_ruin(self, Vector2(-80, -180))
 	MapKitLib.add_ruin(self, Vector2(180, -360))
 	MapKitLib.add_lamp(self, Vector2(0, 280), 1.0, 2.8)
 	MapKitLib.add_lamp(self, Vector2(40, 20), 0.7, 2.4)

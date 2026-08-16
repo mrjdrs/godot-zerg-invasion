@@ -14,8 +14,8 @@ var dialogue: CanvasLayer
 var _ended := false
 
 
-func setup_world(half: Vector2, dark: Color) -> void:
-	MapKitLib.add_ground(self, half * 2.0)
+func setup_world(half: Vector2, dark: Color, ground_tex: Texture2D = null) -> void:
+	MapKitLib.add_ground(self, half * 2.0, ground_tex)
 	MapKitLib.add_bounds(self, half)
 	MapKitLib.add_modulate(self, dark)
 
@@ -74,15 +74,15 @@ func add_pickup(pos: Vector2) -> Area2D:
 	return pickup
 
 
-func add_npc(pos: Vector2, prompt: String) -> Area2D:
+func add_npc(pos: Vector2, prompt: String, tex: Texture2D = null) -> Area2D:
 	var npc: Area2D = INTERACT_SCRIPT.new()
 	npc.prompt = prompt
 	add_child(npc)
 	npc.global_position = pos
-	var body := Polygon2D.new()
-	body.polygon = PackedVector2Array([Vector2(-10, -16), Vector2(10, -16), Vector2(10, 16), Vector2(-10, 16)])
-	body.color = Color(0.35, 0.42, 0.28)
-	npc.add_child(body)
+	var sprite := Sprite2D.new()
+	sprite.texture = tex if tex != null else preload("res://assets/generated/npc_ally.png")
+	sprite.scale = Vector2(0.12, 0.12)
+	npc.add_child(sprite)
 	return npc
 
 

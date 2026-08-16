@@ -4,6 +4,7 @@ signal interacted
 
 @export var prompt: String = "按 E 交谈"
 var _inside := false
+var _label: Label
 
 
 func _ready() -> void:
@@ -11,23 +12,28 @@ func _ready() -> void:
 	collision_mask = 1
 	var col := CollisionShape2D.new()
 	var shape := CircleShape2D.new()
-	shape.radius = 28.0
+	shape.radius = 36.0
 	col.shape = shape
 	add_child(col)
 	body_entered.connect(func(body: Node) -> void:
 		if body.is_in_group("player"):
 			_inside = true
+			if _label:
+				_label.visible = true
 	)
 	body_exited.connect(func(body: Node) -> void:
 		if body.is_in_group("player"):
 			_inside = false
+			if _label:
+				_label.visible = false
 	)
-	var label := Label.new()
-	label.name = "Prompt"
-	label.text = prompt
-	label.position = Vector2(-40, -40)
-	label.add_theme_font_size_override("font_size", 13)
-	add_child(label)
+	_label = Label.new()
+	_label.name = "Prompt"
+	_label.text = prompt
+	_label.position = Vector2(-48, -42)
+	_label.add_theme_font_size_override("font_size", 13)
+	_label.visible = false
+	add_child(_label)
 
 
 func _process(_delta: float) -> void:

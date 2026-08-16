@@ -2,11 +2,5 @@
 
 [ext_resource type="Script" uid="uid://d30cxifirb4jv" path="res://scripts/hub/barracks.gd" id="1_23ju1"]
 
-[node name="Barracks" type="Control" unique_id=549207699]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="Barracks" type="Node2D"]
 script = ExtResource("1_23ju1")

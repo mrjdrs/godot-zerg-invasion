@@ -73,7 +73,7 @@ func set_health(hp: int, max_hp: int) -> void:
 
 
 func set_ammo(amount: int) -> void:
-	_ammo_label.text = "弹药 %d" % amount
+	_ammo_label.text = "5.56×%d 发" % amount
 
 
 func set_ammo_text(text: String) -> void:

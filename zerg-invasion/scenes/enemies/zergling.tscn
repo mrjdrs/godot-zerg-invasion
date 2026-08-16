@@ -13,7 +13,7 @@ motion_mode = 1
 script = ExtResource("1_yg555")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1437911931]
-scale = Vector2(1.25, 1.25)
+scale = Vector2(0.13, 0.13)
 texture = ExtResource("2_jacou")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=91128603]
