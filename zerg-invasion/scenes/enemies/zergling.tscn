@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://cykqq0po2g367"]
+
+[ext_resource type="Script" uid="uid://d3f1r5bc5xiad" path="res://scripts/enemies/zergling.gd" id="1_yg555"]
+[ext_resource type="Texture2D" uid="uid://darlon674h1rs" path="res://assets/generated/zergling.png" id="2_jacou"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_yg555"]
+radius = 16.0
+
+[node name="Zergling" type="CharacterBody2D" unique_id=2034626237 groups=["enemies"]]
+collision_layer = 2
+collision_mask = 10
+motion_mode = 1
+script = ExtResource("1_yg555")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1437911931]
+scale = Vector2(1.25, 1.25)
+texture = ExtResource("2_jacou")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=91128603]
+shape = SubResource("CircleShape2D_yg555")
