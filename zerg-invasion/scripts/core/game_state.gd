@@ -12,6 +12,11 @@ const BASE_SPEED := 200.0
 const BASE_CARRY := 4
 const TRIAL_EXTRACTS := 3
 const TRIAL_LOOT := 90
+const LOGISTICS_AMMO := 16
+const TRIAL_AMMO := 48
+const KIT_MEDKITS := 1
+
+const Briefings := preload("res://scripts/missions/briefings.gd")
 
 signal state_changed
 
@@ -40,6 +45,14 @@ var train_speed: int = 0
 
 var last_shot_pos: Vector2 = Vector2.ZERO
 var last_shot_msec: int = 0
+
+var assigned_mission: String = ""
+var kit_issued: bool = false
+var pending_debrief: bool = false
+var briefing_id: String = ""
+var last_extracted: bool = false
+var last_loot_value: int = 0
+var last_downed: bool = false
 
 
 func _ready() -> void:
@@ -81,9 +94,13 @@ func join_army() -> void:
 	identity = "logistics"
 	weapon_id = "pistol"
 	chapter_beat = "hub"
-	ammo = maxi(ammo, 16)
-	medkits = maxi(medkits, 1)
+	ammo = maxi(ammo, LOGISTICS_AMMO)
+	medkits = maxi(medkits, KIT_MEDKITS)
 	credits = maxi(credits, 30)
+	assigned_mission = ""
+	kit_issued = false
+	pending_debrief = false
+	briefing_id = ""
 	save_game()
 	state_changed.emit()
 
@@ -99,8 +116,112 @@ func complete_trial() -> void:
 
 func start_trial_loadout() -> void:
 	weapon_id = "rifle"
-	ammo = maxi(ammo, 48)
+	ammo = maxi(ammo, TRIAL_AMMO)
+	medkits = maxi(medkits, KIT_MEDKITS)
 	save_game()
+
+
+func get_briefing() -> Dictionary:
+	return Briefings.by_id(briefing_id)
+
+
+func get_order_label() -> String:
+	if pending_debrief:
+		return "待复命"
+	if assigned_mission == "":
+		return "无"
+	var brief := get_briefing()
+	var title := str(brief.get("title", assigned_mission))
+	if kit_issued:
+		return "%s · 已请领，可出动" % title
+	return "%s · 待请领" % title
+
+
+func can_sortie() -> bool:
+	return assigned_mission != "" and kit_issued and not pending_debrief
+
+
+func assign_daily_order() -> Dictionary:
+	if assigned_mission != "":
+		return get_briefing()
+	if ruins_unlocked and day_in_week % 2 == 0:
+		assigned_mission = "ruins"
+	else:
+		assigned_mission = "silo"
+	var ids := Briefings.ids_for(assigned_mission)
+	var index := (week * DAYS_PER_WEEK + day_in_week - 1) % ids.size()
+	briefing_id = ids[index]
+	kit_issued = false
+	save_game()
+	state_changed.emit()
+	return get_briefing()
+
+
+func assign_trial_order() -> Dictionary:
+	assigned_mission = "trial"
+	briefing_id = "trial_hold"
+	kit_issued = false
+	save_game()
+	state_changed.emit()
+	return get_briefing()
+
+
+func issue_kit() -> String:
+	if pending_debrief:
+		return "先向班长复命。没销令我不发下一趟。"
+	if assigned_mission == "":
+		return "没有班长或队长的令，条令不许私发弹药。"
+	if kit_issued:
+		return "这趟已经请领过了。去大门集合。"
+	if assigned_mission == "trial":
+		start_trial_loadout()
+		kit_issued = true
+		save_game()
+		state_changed.emit()
+		return "步枪和定额弹药发了。断后用，别浪费。"
+	weapon_id = "pistol"
+	ammo = maxi(ammo, LOGISTICS_AMMO)
+	medkits = maxi(medkits, KIT_MEDKITS)
+	kit_issued = true
+	save_game()
+	state_changed.emit()
+	return "手枪定额十六发，医药一份。用完这趟没有加领。"
+
+
+func get_debrief_lines() -> Array:
+	if assigned_mission == "trial" and last_extracted:
+		return [
+			"队长：断后打得够硬。火力组编制批了。",
+			"班长：从今往后你不归日常搜寻了。",
+			"军需官：步枪留在编制里。前线 332 小队……先别问。",
+		]
+	if assigned_mission == "trial" and last_downed:
+		return [
+			"队长：断后没守住。日常进度保留。",
+			"想再试，再来找我领令。",
+		]
+	if last_downed:
+		return [
+			"班长：人回来就行。物资没了，记一次失利。",
+			"军需官：空着手也要销令。弹药按消耗记，不能花钱补。",
+		]
+	if last_extracted:
+		return [
+			"班长：东西交到了。这才叫执行命令。",
+			"军需官：物资入库，价值 %d。按条令抽成记入周薪。" % last_loot_value,
+		]
+	return ["班长：回营了。下去休息。"]
+
+
+func finish_debrief() -> int:
+	pending_debrief = false
+	assigned_mission = ""
+	briefing_id = ""
+	kit_issued = false
+	var pay := _advance_day()
+	save_game()
+	state_changed.emit()
+	return pay
 
 
 func spend_ammo(amount: int = 1) -> bool:
@@ -119,27 +240,11 @@ func use_medkit() -> bool:
 	return true
 
 
-func buy_ammo() -> bool:
-	if credits < 10:
-		return false
-	credits -= 10
-	ammo += 8
-	save_game()
-	state_changed.emit()
-	return true
-
-
-func buy_medkit() -> bool:
-	if credits < 18:
-		return false
-	credits -= 18
-	medkits += 1
-	save_game()
-	state_changed.emit()
-	return true
-
-
 func train(stat: String) -> String:
+	if pending_debrief:
+		return "先向班长复命。"
+	if assigned_mission != "":
+		return "有令未出。先完成任务。"
 	if credits < TRAIN_COST:
 		return "信用不足。"
 	var level := 0
@@ -171,6 +276,10 @@ func train(stat: String) -> String:
 
 
 func rest() -> String:
+	if pending_debrief:
+		return "先向班长复命。"
+	if assigned_mission != "":
+		return "有令未出。先完成任务。"
 	var payday := _advance_day()
 	save_game()
 	state_changed.emit()
@@ -180,6 +289,10 @@ func rest() -> String:
 
 
 func apply_run_result(loot_value: int, extracted: bool, downed: bool) -> void:
+	last_extracted = extracted
+	last_downed = downed
+	last_loot_value = loot_value if extracted else 0
+	pending_debrief = true
 	if extracted:
 		extracts_success += 1
 		total_loot_value += loot_value
@@ -188,7 +301,6 @@ func apply_run_result(loot_value: int, extracted: bool, downed: bool) -> void:
 			ruins_unlocked = true
 	if downed:
 		downs += 1
-	_advance_day()
 	save_game()
 	state_changed.emit()
 
@@ -226,6 +338,13 @@ func save_game() -> void:
 		"train_hp": train_hp,
 		"train_carry": train_carry,
 		"train_speed": train_speed,
+		"assigned_mission": assigned_mission,
+		"kit_issued": kit_issued,
+		"pending_debrief": pending_debrief,
+		"briefing_id": briefing_id,
+		"last_extracted": last_extracted,
+		"last_loot_value": last_loot_value,
+		"last_downed": last_downed,
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file:
@@ -261,6 +380,13 @@ func load_game() -> void:
 	train_hp = int(data.get("train_hp", 0))
 	train_carry = int(data.get("train_carry", 0))
 	train_speed = int(data.get("train_speed", 0))
+	assigned_mission = str(data.get("assigned_mission", ""))
+	kit_issued = bool(data.get("kit_issued", false))
+	pending_debrief = bool(data.get("pending_debrief", false))
+	briefing_id = str(data.get("briefing_id", ""))
+	last_extracted = bool(data.get("last_extracted", false))
+	last_loot_value = int(data.get("last_loot_value", 0))
+	last_downed = bool(data.get("last_downed", false))
 
 
 func reset_campaign() -> void:
@@ -285,4 +411,11 @@ func reset_campaign() -> void:
 	train_hp = 0
 	train_carry = 0
 	train_speed = 0
+	assigned_mission = ""
+	kit_issued = false
+	pending_debrief = false
+	briefing_id = ""
+	last_extracted = false
+	last_loot_value = 0
+	last_downed = false
 	state_changed.emit()

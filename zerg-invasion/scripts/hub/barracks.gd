@@ -3,6 +3,8 @@ extends Control
 var _status: Label
 var _log: Label
 var _dialogue: CanvasLayer
+var _awaiting_debrief := false
+var _buttons: Array[Button] = []
 
 
 func _ready() -> void:
@@ -20,14 +22,14 @@ func _ready() -> void:
 
 	_status = Label.new()
 	_status.position = Vector2(40, 72)
-	_status.size = Vector2(700, 220)
+	_status.size = Vector2(760, 260)
 	add_child(_status)
 
 	_log = Label.new()
-	_log.position = Vector2(40, 300)
-	_log.size = Vector2(760, 80)
+	_log.position = Vector2(40, 340)
+	_log.size = Vector2(760, 90)
 	_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_log.text = "营地发电机还在转。今晚有灯。"
+	_log.text = "营地发电机还在转。今日军令听班长的。"
 	add_child(_log)
 
 	_build_buttons()
@@ -36,22 +38,21 @@ func _ready() -> void:
 	_dialogue.finished.connect(_on_dialogue_finished)
 	_refresh()
 	GameState.state_changed.connect(_refresh)
+	if GameState.pending_debrief:
+		_start_debrief()
 
 
 func _build_buttons() -> void:
 	var specs := [
-		["对话：队长", _talk_captain],
-		["对话：军需官", _talk_quartermaster],
-		["对话：老兵", _talk_veteran],
-		["派遣：沦陷粮仓", _dispatch_silo],
-		["派遣：居民区废墟", _dispatch_ruins],
-		["紧急搜寻（试炼）", _dispatch_trial],
+		["班长：听令 / 复命", _talk_sergeant],
+		["队长", _talk_captain],
+		["军需官：请领", _talk_quartermaster],
+		["老兵", _talk_veteran],
+		["出动", _deploy],
 		["炼体：体能", func() -> void: _set_log(GameState.train("hp"))],
 		["炼体：负重", func() -> void: _set_log(GameState.train("carry"))],
 		["炼体：敏捷", func() -> void: _set_log(GameState.train("speed"))],
 		["休息", func() -> void: _set_log(GameState.rest())],
-		["补给弹药 10信用/8发", func() -> void: _set_log("补弹完成。" if GameState.buy_ammo() else "信用或条件不足。")],
-		["补给医药 18信用/份", func() -> void: _set_log("拿到医药。" if GameState.buy_medkit() else "信用不足。")],
 	]
 	for i in specs.size():
 		var btn := Button.new()
@@ -60,6 +61,7 @@ func _build_buttons() -> void:
 		btn.size = Vector2(400, 38)
 		btn.pressed.connect(specs[i][1])
 		add_child(btn)
+		_buttons.append(btn)
 
 	var reset := Button.new()
 	reset.text = "新开档（清除存档）"
@@ -70,6 +72,7 @@ func _build_buttons() -> void:
 		get_tree().change_scene_to_file("res://scenes/boot/boot.tscn")
 	)
 	add_child(reset)
+	_buttons.append(reset)
 
 
 func _refresh() -> void:
@@ -77,7 +80,7 @@ func _refresh() -> void:
 	var trial := "已解锁" if GameState.is_trial_unlocked() else "未解锁"
 	if GameState.trial_completed:
 		trial = "已完成 · 332小队有异常"
-	_status.text = "身份：%s    第 %d 周 · 第 %d 日\n信用 %d    弹药 %d    医药 %d\n生命上限 %d    移速 %.0f    负重 %d\n炼体 体能%d/5  负重%d/5  敏捷%d/5\n成功撤离 %d    累计物资 %d    击倒 %d\n表现 %d    试炼：%s" % [
+	_status.text = "身份：%s    第 %d 周 · 第 %d 日\n信用 %d    弹药 %d    医药 %d\n生命上限 %d    移速 %.0f    负重 %d\n炼体 体能%d/5  负重%d/5  敏捷%d/5\n成功撤离 %d    累计物资 %d    击倒 %d\n表现 %d    试炼：%s\n今日军令：%s" % [
 		id_name.get(GameState.identity, GameState.identity),
 		GameState.week,
 		GameState.day_in_week,
@@ -95,6 +98,7 @@ func _refresh() -> void:
 		GameState.downs,
 		GameState.get_performance(),
 		trial,
+		GameState.get_order_label(),
 	]
 
 
@@ -103,62 +107,101 @@ func _set_log(text: String) -> void:
 	_refresh()
 
 
+func _talk_sergeant() -> void:
+	if GameState.pending_debrief:
+		_start_debrief()
+		return
+	if GameState.assigned_mission == "trial":
+		_play(["班长：队长点你了。这不是我能改的令。", "去军需领步枪，然后出动。"])
+		return
+	if GameState.assigned_mission != "":
+		var brief := GameState.get_briefing()
+		if GameState.kit_issued:
+			_play(["班长：令还在。物资请领过了，去大门集合。", str(brief.get("objective", ""))])
+		else:
+			_play(["班长：先去军需请领定额，再出动。没有请领条，门岗不放人。"])
+		return
+	var assigned := GameState.assign_daily_order()
+	_play(assigned.get("hub_lines", ["班长：今日有令。"]))
+
+
 func _talk_captain() -> void:
+	if GameState.pending_debrief:
+		_play(["队长：先向班长复命。编制的事回来再说。"])
+		return
 	if GameState.trial_completed:
 		_play(["队长：火力组的编制已经批下来了。", "前线 332 小队失联。别高兴太早——下一票可能就是你们去找人。"])
 		return
-	if GameState.is_trial_unlocked():
-		_play(["队长：你这几次搜寻很干净。今晚有紧急任务。", "去灯还亮着的撤离点断后。活着回来，我把你推进火力组。"])
+	if GameState.assigned_mission == "trial":
+		_play(["队长：令已经下了。去军需领步枪，然后出动。"])
 		return
-	_play(["队长：九区缺人。你现在是后勤。", "沦陷区里只带你拿得动的东西。灯在哪，路就在哪。", "表现出色，我再考虑火力组的事。"])
+	if GameState.assigned_mission != "":
+		_play(["队长：班长的令还没销。先把今天的活干完。"])
+		return
+	if GameState.is_trial_unlocked():
+		var brief := GameState.assign_trial_order()
+		_play(brief.get("hub_lines", ["队长：今晚紧急任务。"]))
+		return
+	_play(["队长：九区缺人。你现在是后勤。日常听班长的。", "弹药医药由军需按令发放，信用是周薪，买不了子弹。", "表现出色，我再考虑火力组的事。"])
 
 
 func _talk_quartermaster() -> void:
-	_play(["军需官：底薪四十，带回的东西抽四成。", "弹药和医药在我这儿换。别把信用花光，虫不等人。"])
+	var msg := GameState.issue_kit()
+	if GameState.assigned_mission == "" and not GameState.pending_debrief:
+		_play(["军需官：没有班长或队长的令，我不能发弹药。", "信用是你的周薪，买不了子弹，也买不了药。"])
+		return
+	_play(["军需官：%s" % msg, "用剩的带回，下次按定额补。别想着花钱加领。"])
 
 
 func _talk_veteran() -> void:
-	_play(["老兵：身体垮了，枪也救不了你。", "体能、负重、敏捷，一次只炼一样。炼完就去睡觉。"])
+	_play(["老兵：身体垮了，枪也救不了你。", "体能、负重、敏捷，一次只炼一样。有令的日子别偷懒去炼。"])
 
 
-func _play(lines: Array) -> void:
+func _deploy() -> void:
+	if not GameState.can_sortie():
+		_set_log("没有出动许可。先听班长或队长的令，再去军需请领。")
+		return
+	match GameState.assigned_mission:
+		"silo":
+			get_tree().change_scene_to_file("res://scenes/missions/silo.tscn")
+		"ruins":
+			get_tree().change_scene_to_file("res://scenes/missions/ruins.tscn")
+		"trial":
+			get_tree().change_scene_to_file("res://scenes/story/fireteam_trial.tscn")
+		_:
+			_set_log("军令无法识别。")
+
+
+func _start_debrief() -> void:
+	_awaiting_debrief = true
+	_play(GameState.get_debrief_lines())
+
+
+func _play(lines: Variant) -> void:
 	_set_buttons_enabled(false)
 	var typed: Array[String] = []
-	for line in lines:
-		typed.append(str(line))
+	if lines is Array:
+		for line in lines:
+			typed.append(str(line))
+	else:
+		typed.append(str(lines))
 	_dialogue.play(typed)
 
 
 func _on_dialogue_finished() -> void:
 	_set_buttons_enabled(true)
+	if _awaiting_debrief:
+		_awaiting_debrief = false
+		var pay := GameState.finish_debrief()
+		if pay > 0:
+			_set_log("令已销。本周发薪 %d 信用。" % pay)
+		else:
+			_set_log("令已销。新的一天，听班长的。")
+		_refresh()
 
 
 func _set_buttons_enabled(enabled: bool) -> void:
-	for child in get_children():
-		var btn := child as Button
-		if btn:
-			btn.disabled = not enabled
-			if not enabled:
-				btn.release_focus()
-
-
-func _dispatch_silo() -> void:
-	get_tree().change_scene_to_file("res://scenes/missions/silo.tscn")
-
-
-func _dispatch_ruins() -> void:
-	if not GameState.ruins_unlocked:
-		_set_log("队长还没批废墟线。先把粮仓跑通一次。")
-		return
-	get_tree().change_scene_to_file("res://scenes/missions/ruins.tscn")
-
-
-func _dispatch_trial() -> void:
-	if GameState.trial_completed:
-		_set_log("试炼已经完成。等二章任务。")
-		return
-	if not GameState.is_trial_unlocked():
-		_set_log("表现还不够。再出几次任务。")
-		return
-	GameState.start_trial_loadout()
-	get_tree().change_scene_to_file("res://scenes/story/fireteam_trial.tscn")
+	for btn in _buttons:
+		btn.disabled = not enabled
+		if not enabled:
+			btn.release_focus()

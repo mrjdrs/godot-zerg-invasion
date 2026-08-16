@@ -16,26 +16,26 @@ func _ready() -> void:
 	MapKitLib.add_lamp(self, Vector2(260, 80), 0.6, 2.8)
 
 	RunSession.begin("trial", 1)
-	GameState.start_trial_loadout()
 	spawn_player(Vector2(0, 0))
 	player.override_weapon = "rifle"
 	player.apply_loadout()
-	hud.set_title("夜间紧急搜寻")
-	hud.set_objective("把最后一箱物资送到南侧撤离灯，然后断后。")
+	var brief := GameState.get_briefing()
+	hud.set_title(str(brief.get("title", "夜间紧急搜寻")))
+	hud.set_objective(str(brief.get("objective", "把最后一箱物资送到南侧撤离灯，然后断后。")))
 	hud.set_ammo(GameState.ammo)
 	hud.set_loot(0, 1, 0, GameState.get_carry())
 
 	_enemies = Node2D.new()
 	_enemies.name = "Enemies"
 	add_child(_enemies)
-	add_crate(Vector2(120, -80), 20, "最后一箱")
+	add_crate(Vector2(120, -80), 20, str(brief.get("crate", "最后一箱")))
 	add_extract(Vector2(0, 560))
 
-	dialogue.play([
+	play_lines(brief.get("field_lines", [
 		"队长：这票变了。虫潮截道。",
 		"你留下断后。步枪给你。灯不能灭。",
 		"把箱子送到撤离点，再挡住两波。",
-	])
+	]))
 
 
 func _on_extracted() -> void:

@@ -76,6 +76,10 @@ func set_ammo(amount: int) -> void:
 	_ammo_label.text = "弹药 %d" % amount
 
 
+func set_ammo_text(text: String) -> void:
+	_ammo_label.text = text
+
+
 func set_objective(text: String) -> void:
 	_obj_label.text = text
 

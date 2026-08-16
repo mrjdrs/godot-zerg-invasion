@@ -46,6 +46,18 @@ func add_crate(pos: Vector2, value: int, text: String) -> Area2D:
 	return crate
 
 
+func play_lines(lines: Variant) -> void:
+	var typed: Array[String] = []
+	if lines is Array:
+		for line in lines:
+			typed.append(str(line))
+	elif str(lines) != "":
+		typed.append(str(lines))
+	if typed.is_empty():
+		return
+	dialogue.play(typed)
+
+
 func add_extract(pos: Vector2) -> Area2D:
 	var zone: Area2D = EXTRACT_SCRIPT.new()
 	add_child(zone)

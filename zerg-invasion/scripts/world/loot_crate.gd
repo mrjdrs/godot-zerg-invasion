@@ -1,5 +1,7 @@
 extends Area2D
 
+signal collected
+
 @export var loot_value: int = 12
 @export var label_text: String = "物资箱"
 
@@ -38,4 +40,5 @@ func _on_body_entered(body: Node) -> void:
 		return
 	_taken = true
 	RunSession.add_loot(loot_value)
+	collected.emit()
 	queue_free()
