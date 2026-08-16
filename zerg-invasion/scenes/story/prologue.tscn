@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cnt5lwv4bmxem"]
+
+[ext_resource type="Script" uid="uid://be5p5uynj0718" path="res://scripts/missions/prologue.gd" id="1_4uebx"]
+
+[node name="Prologue" type="Node2D" unique_id=1861520787]
+script = ExtResource("1_4uebx")

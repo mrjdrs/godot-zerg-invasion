@@ -21,7 +21,7 @@ func _ready() -> void:
 	$Lamp2/Light.texture = cookie
 	_player.health_changed.connect(_on_player_health_changed)
 	_player.died.connect(_on_player_died)
-	_hud.setup(_player.health, _player.MAX_HEALTH)
+	_hud.setup(_player.health, _player.max_health)
 	get_tree().create_timer(0.8).timeout.connect(_start_wave, CONNECT_ONE_SHOT)
 
 

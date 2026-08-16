@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://vmcg7hbmdelp"]
+
+[ext_resource type="Script" uid="uid://mlcp5iuaves8" path="res://scripts/boot/boot.gd" id="1_lhnci"]
+
+[node name="Boot" type="Node" unique_id=1396925563]
+script = ExtResource("1_lhnci")

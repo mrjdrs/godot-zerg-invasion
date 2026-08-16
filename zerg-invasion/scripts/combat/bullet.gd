@@ -1,10 +1,14 @@
 extends Area2D
 
-const SPEED := 720.0
-const DAMAGE := 12
+var speed: float = 720.0
+var damage: int = 12
+var _age := 0.0
 const LIFETIME := 1.2
 
-var _age := 0.0
+
+func setup(shot_speed: float, shot_damage: int) -> void:
+	speed = shot_speed
+	damage = shot_damage
 
 
 func _ready() -> void:
@@ -12,7 +16,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	position += Vector2.RIGHT.rotated(rotation) * SPEED * delta
+	position += Vector2.RIGHT.rotated(rotation) * speed * delta
 	_age += delta
 	if _age >= LIFETIME:
 		queue_free()
@@ -20,7 +24,7 @@ func _physics_process(delta: float) -> void:
 
 func _on_body_entered(body: Node) -> void:
 	if body.is_in_group("enemies") and body.has_method("take_damage"):
-		body.take_damage(DAMAGE)
+		body.take_damage(damage)
 		queue_free()
 	elif body.is_in_group("world"):
 		queue_free()

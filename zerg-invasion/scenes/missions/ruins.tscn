@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://ijunua6mwuwy"]
+
+[ext_resource type="Script" uid="uid://cldfq33leq6nm" path="res://scripts/missions/ruins.gd" id="1_e6ocg"]
+
+[node name="Ruins" type="Node2D" unique_id=221284717]
+script = ExtResource("1_e6ocg")

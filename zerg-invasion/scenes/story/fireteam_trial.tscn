@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://ca0o6a38ttkcf"]
+
+[ext_resource type="Script" uid="uid://b68xdqdy4bl52" path="res://scripts/missions/fireteam_trial.gd" id="1_qor6i"]
+
+[node name="FireteamTrial" type="Node2D" unique_id=1222323171]
+script = ExtResource("1_qor6i")
